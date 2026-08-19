@@ -6,7 +6,9 @@ Atualizado em 2026-08-19 para a preparação do **MVP 0.7 — Validação Real /
 
 - **Produto público:** LobiStitch.
 - **Versão:** 0.7.0 Beta 1 (`v0.7.0-beta.1`).
-- **Status:** preparação de Beta público; publicação remota depende apenas de autenticação GitHub válida.
+- **Status:** Beta público publicado.
+- **GitHub:** https://github.com/Malvessss/LobiStitch
+- **Release:** https://github.com/Malvessss/LobiStitch/releases/tag/v0.7.0-beta.1
 - O pacote, os imports, os projetos `.smartstitch`, o `format_version`, o `QSettings("SmartStitch", "SmartStitch")` e `%LOCALAPPDATA%\SmartStitch` permanecem deliberadamente compatíveis. Não houve migração estética de dados.
 - O repositório público exclui runtime, checkpoints, caches, recovery, logs, outputs, diagnósticos CSV, projetos e conteúdo do usuário.
 - A Release portátil usa caminhos relativos. Por cautela, os checkpoints são baixados das origens oficiais no primeiro uso e validados por SHA-256; não são incorporados ao ZIP.
@@ -405,4 +407,4 @@ Confirmar a licença do código próprio, autenticar a conta GitHub, publicar `v
 - Os dois checkpoints locais existentes foram comparados com os hashes fixados no downloader e ambos passaram. Download real do primeiro uso pelo script da Release: **NÃO VERIFICADO** nesta preparação para não duplicar tráfego/arquivos já disponíveis.
 - Execução do ZIP depois de compactar/extrair e smoke completo com capítulo sintético: **PENDENTE** até a licença pública ser confirmada e o artefato final ser fechado.
 - Instalação realmente limpa/VM e validação visual humana do pacote: **NÃO VERIFICADO**.
-- Repositório/Release GitHub: **NÃO PUBLICADOS**; `gh auth status` reportou token inválido para a conta configurada.
+- Repositório/Release GitHub: público em `Malvessss/LobiStitch`; `main`, o commit inicial `420716b`, a tag `v0.7.0-beta.1`, os templates de Issue, as labels e a Release de pré-lançamento foram publicados. O ZIP portátil e seu SHA-256 estão anexados à Release.
