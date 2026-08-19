@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "balloon-cut-outside-text-001",
+      "category": "balloon_cut",
+      "images": [],
+      "expected": "A máscara completa bloqueia um corte que atravessaria a parte do balão abaixo do texto.",
+      "automated_test": "tests/test_semantic_protection.py::test_cut_avoids_mask_area_below_text_seed",
+      "notes": "Regressão real reproduzida sinteticamente; arquivo original não versionado."
+    },
+    {
+      "id": "partial-balloon-edge-001",
+      "category": "truncated_edge",
+      "images": [],
+      "expected": "Balão parcial que toca a borda permanece proteção forte e a borda/emenda é tratada conservadoramente.",
+      "automated_test": "tests/test_semantic_protection.py::test_partial_balloon_mask_touching_source_edge_is_strong",
+      "notes": "Regressão real reproduzida sinteticamente; arquivo original não versionado."
+    }
+  ]
+}

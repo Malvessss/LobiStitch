@@ -1,0 +1,35 @@
+name: Feedback Beta
+description: Conte como o LobiStitch se comportou num capítulo real.
+title: "[Beta] "
+labels: ["beta-feedback"]
+body:
+  - type: input
+    id: version
+    attributes: {label: Versão do LobiStitch, placeholder: 0.7.0 Beta 1}
+    validations: {required: true}
+  - type: textarea
+    id: environment
+    attributes:
+      label: Ambiente e capítulo
+      description: Windows, CPU, RAM, perfil, quantidade de imagens, formato, resolução e tempo de análise.
+    validations: {required: true}
+  - type: textarea
+    id: cuts
+    attributes:
+      label: Resultado dos cortes
+      description: Total de cortes; quantos foram bons automaticamente; quantos precisaram de correção; algum Seguro estava errado?
+    validations: {required: true}
+  - type: textarea
+    id: saved_time
+    attributes: {label: O que economizou mais tempo?}
+  - type: textarea
+    id: friction
+    attributes: {label: O que mais atrapalhou ou ficou confuso?}
+  - type: checkboxes
+    id: sharing
+    attributes:
+      label: Privacidade
+      options:
+        - label: Não anexei conteúdo que eu não possa compartilhar publicamente.
+          required: true
+

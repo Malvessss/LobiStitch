@@ -1,0 +1,59 @@
+name: Bug
+description: Relate um comportamento incorreto ou crash reproduzível.
+title: "[Bug] "
+labels: ["bug", "needs-reproduction"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Não anexe capítulos, raws ou projetos que você não possa compartilhar publicamente.
+  - type: input
+    id: version
+    attributes:
+      label: Versão do LobiStitch
+      placeholder: 0.7.0 Beta 1
+    validations: {required: true}
+  - type: input
+    id: system
+    attributes:
+      label: Windows e hardware
+      description: Versão do Windows, CPU, RAM e GPU se relevante.
+    validations: {required: true}
+  - type: dropdown
+    id: profile
+    attributes:
+      label: Perfil
+      options: [Econômico, Equilibrado, Preciso, Não se aplica]
+    validations: {required: true}
+  - type: textarea
+    id: chapter
+    attributes:
+      label: Capítulo
+      description: Quantidade de imagens, formatos e resolução aproximada. Não anexe o conteúdo.
+  - type: textarea
+    id: happened
+    attributes: {label: O que aconteceu?}
+    validations: {required: true}
+  - type: textarea
+    id: expected
+    attributes: {label: O que deveria acontecer?}
+    validations: {required: true}
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Como reproduzir?
+      description: Inclua se acontece sempre, às vezes ou apenas uma vez.
+    validations: {required: true}
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Print e log
+      description: Revise dados pessoais antes de anexar. O log fica em %LOCALAPPDATA%\SmartStitch\logs.
+  - type: checkboxes
+    id: sharing
+    attributes:
+      label: Compartilhamento responsável
+      options:
+        - label: Não anexei conteúdo que eu não possa compartilhar publicamente.
+          required: true
+

@@ -1,0 +1,17 @@
+name: Sugestão
+description: Sugira uma melhoria sem misturá-la com um bug.
+title: "[Sugestão] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes: {label: Qual problema de produção esta sugestão resolve?}
+    validations: {required: true}
+  - type: textarea
+    id: proposal
+    attributes: {label: Como você imagina a solução?}
+    validations: {required: true}
+  - type: textarea
+    id: alternatives
+    attributes: {label: Alternativas ou contornos atuais}
+

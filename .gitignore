@@ -1,0 +1,43 @@
+# Python e testes
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+.venv-*/
+
+# Runtime, modelos e artefatos locais
+.runtime/
+runs/
+cache/
+recovery/
+logs/
+*.log
+
+# Trabalho e conteúdo do usuário
+*.smartstitch
+outputs/
+exports/
+temp/
+tmp/
+release_staging/
+smart_stitch_diagnostico.csv
+
+# Segredos e IDE
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Pacotes de distribuição não pertencem ao histórico Git
+dist/
+*.zip
+*.sha256
+

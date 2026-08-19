@@ -1,0 +1,13 @@
+- {name: bug, color: d73a4a, description: Comportamento incorreto}
+- {name: beta-feedback, color: 5319e7, description: Resultado de validação Beta}
+- {name: enhancement, color: a2eeef, description: Melhoria solicitada}
+- {name: performance, color: fbca04, description: Desempenho ou uso de recursos}
+- {name: ui, color: 0e8a16, description: Interface e ergonomia}
+- {name: cut-detection, color: b60205, description: Seleção ou segurança de cortes}
+- {name: watermark, color: c5def5, description: Marca d'água}
+- {name: export, color: 1d76db, description: Exportação e formatos}
+- {name: project-file, color: 006b75, description: Projeto persistente e recuperação}
+- {name: needs-reproduction, color: e4e669, description: Precisa de passos reproduzíveis}
+- {name: confirmed, color: 0e8a16, description: Reproduzido e confirmado}
+- {name: critical, color: b60205, description: Perda de dados, original alterado ou falso Seguro}
+
