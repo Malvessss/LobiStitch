@@ -30,6 +30,22 @@ PRODUCTION_PRESETS: dict[str, dict[str, object]] = {
 }
 
 
+class WatermarkImageUnavailableError(ValueError):
+    """The configured image watermark cannot be read from its saved path."""
+
+
+def validate_watermark_image(settings: WatermarkSettings | None) -> None:
+    """Fail with an actionable message instead of letting Pillow raise Errno 2."""
+    if not settings or not settings.enabled or settings.kind != "image":
+        return
+    path = Path(settings.image_path)
+    if not settings.image_path or not path.is_file():
+        location = settings.image_path or "(nenhuma imagem foi selecionada)"
+        raise WatermarkImageUnavailableError(
+            f"A imagem da marca d’água não foi encontrada: {location}"
+        )
+
+
 @dataclass(frozen=True)
 class ResizeAssessment:
     original_width: int
@@ -123,6 +139,7 @@ def watermark_layer(settings: WatermarkSettings, cached_image: Image.Image | Non
         if cached_image is None:
             if not settings.image_path:
                 return Image.new("RGBA", (1, 1))
+            validate_watermark_image(settings)
             with Image.open(settings.image_path) as source:
                 cached_image = source.convert("RGBA")
         layer = cached_image.copy()

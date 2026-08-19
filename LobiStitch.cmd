@@ -11,6 +11,15 @@ if not exist "%LOBISTITCH_PYTHON%" (
   exit /b 2
 )
 
+rem Portable Beta data is intentionally isolated from SmartStitch's legacy
+rem registry settings and %LOCALAPPDATA%\SmartStitch.  Migration is never
+rem automatic; projects remain available when the user opens them explicitly.
+set "LOBISTITCH_PORTABLE=1"
+set "LOBISTITCH_PORTABLE_DATA=%~dp0data"
+if not exist "%LOBISTITCH_PORTABLE_DATA%" mkdir "%LOBISTITCH_PORTABLE_DATA%" >nul 2>nul
+set "LOCALAPPDATA=%LOBISTITCH_PORTABLE_DATA%\LocalAppData"
+if not exist "%LOCALAPPDATA%" mkdir "%LOCALAPPDATA%" >nul 2>nul
+
 set "SMART_STITCH_CTD_PYTHON=%LOBISTITCH_PYTHON%"
 set "SMART_STITCH_CTD_REPO=%~dp0.runtime\comic-text-detector"
 set "SMART_STITCH_CTD_MODEL=%~dp0.runtime\models\comictextdetector.pt.onnx"
@@ -43,4 +52,3 @@ if errorlevel 1 (
 set "LOBISTITCH_EXIT=%errorlevel%"
 popd
 exit /b %LOBISTITCH_EXIT%
-

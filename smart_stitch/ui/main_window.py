@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from PySide6.QtCore import QObject, QSettings, QThread, QTimer, Qt, QUrl, Signal, Slot
+from PySide6.QtCore import QObject, QThread, QTimer, Qt, QUrl, Signal, Slot
 from PySide6.QtGui import QAction, QColor, QDesktopServices, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QAbstractItemView, QCheckBox, QComboBox, QFileDialog, QFormLayout, QGridLayout, QGroupBox,
@@ -35,9 +35,13 @@ from ..review import (
 from ..semantic import default_semantic_analyzer
 from ..settings import (
     AppSettings, ProcessingProfile, ResolutionMode, SemanticScope, clear_semantic_cache, semantic_cache_size,
-    load_settings, save_settings,
+    create_settings_store, load_settings, save_settings,
 )
-from ..production import PRODUCTION_PRESETS, apply_watermark, assess_resize, resize_quality_filter, watermark_applies, watermark_bounds, resolved_watermark_placement
+from ..production import (
+    PRODUCTION_PRESETS, WatermarkImageUnavailableError, apply_watermark, assess_resize,
+    resize_quality_filter, validate_watermark_image, watermark_applies, watermark_bounds,
+    resolved_watermark_placement,
+)
 from ..watermark_intelligence import PlacementDiagnostics, consistent_placements, suggest_placement
 from ..version import DISPLAY_VERSION, GITHUB_ISSUES, GITHUB_REPOSITORY, PRODUCT_NAME
 from ..stitcher import (
@@ -114,7 +118,7 @@ class MainWindow(QMainWindow):
         self._pending_preserved_cuts: list[CutCandidate] = []
         self._pending_preserved_watermarks: dict[int, WatermarkPlacement] = {}
         self._preserve_human_decisions = False
-        self._settings_store = QSettings("SmartStitch", "SmartStitch")
+        self._settings_store = create_settings_store()
         self.settings = load_settings(self._settings_store)
         self.settings.apply_runtime_environment()
         self._semantic_analyzer = default_semantic_analyzer(self.settings.use_cache)
@@ -1147,7 +1151,9 @@ class MainWindow(QMainWindow):
         context = min(1200, max(256, self.maximum_height_spin.value() // 4))
         render_start = segment.start_y
         render_end = min(chapter.total_height, segment.end_y + (context if segment.ending_cut else 0))
-        watermark = self._watermark_settings()
+        watermark = self._resolve_missing_watermark(self._watermark_settings())
+        if watermark is None:
+            return
 
         def render(report: ProgressCallback, cancellation: CancellationToken):
             report(0, f"Carregando saída {index + 1}")
@@ -2091,6 +2097,10 @@ class MainWindow(QMainWindow):
             elif choice != "export" or not decision.allowed:
                 return False
         settings = self._export_settings()
+        watermark = self._resolve_missing_watermark(settings.watermark)
+        if watermark is None:
+            return False
+        settings = replace(settings, watermark=watermark)
         request = (self._chapter, directory, settings, close_after_export)
         if self._thread is not None:
             self._pending_export_request = request
@@ -2114,6 +2124,44 @@ class MainWindow(QMainWindow):
             self._close_after_export = False
             return False
         return True
+
+    def _resolve_missing_watermark(self, watermark: WatermarkSettings) -> WatermarkSettings | None:
+        """Let the user repair a moved image watermark before preview/export.
+
+        Project data remains untouched until the user chooses a repair.  This
+        also covers projects deliberately opened from another machine.
+        """
+        try:
+            validate_watermark_image(watermark)
+        except WatermarkImageUnavailableError as error:
+            dialog = QMessageBox(self)
+            dialog.setWindowTitle("Imagem da marca d’água não encontrada")
+            dialog.setIcon(QMessageBox.Icon.Warning)
+            dialog.setText(str(error))
+            dialog.setInformativeText(
+                "Escolha uma nova imagem, desative a marca d’água para continuar sem ela ou cancele a operação."
+            )
+            locate = dialog.addButton("Localizar imagem…", QMessageBox.ButtonRole.ActionRole)
+            disable = dialog.addButton("Desativar marca d’água", QMessageBox.ButtonRole.DestructiveRole)
+            dialog.addButton("Cancelar", QMessageBox.ButtonRole.RejectRole)
+            dialog.exec()
+            if dialog.clickedButton() is locate:
+                path, _ = QFileDialog.getOpenFileName(
+                    self,
+                    "Localizar imagem de marca d’água",
+                    str(Path(watermark.image_path).parent) if watermark.image_path else "",
+                    "Imagens (*.png *.jpg *.jpeg *.webp)",
+                )
+                if not path:
+                    return None
+                self.watermark_image_edit.setText(path)
+                self.watermark_enabled_group.setChecked(True)
+                return self._watermark_settings()
+            if dialog.clickedButton() is disable:
+                self.watermark_enabled_group.setChecked(False)
+                return self._watermark_settings()
+            return None
+        return watermark
 
     def _review_export_choice(self, decision) -> str:
         summary = decision.summary

@@ -96,7 +96,7 @@ def test_mvp03_ui_smoke_has_production_configuration_and_comparison() -> None:
     QSettings("SmartStitch", "SmartStitch").clear()
     window = MainWindow()
 
-    assert window.windowTitle() == "LobiStitch — Sem projeto — 0.7.0 Beta 1"
+    assert window.windowTitle() == "LobiStitch — Sem projeto — 0.7.0 Beta 2"
     assert [window.main_tabs.tabText(i) for i in range(window.main_tabs.count())] == ["Produção", "Configurações"]
     assert [window.view_tabs.tabText(i) for i in range(window.view_tabs.count())] == ["Capítulo de produção", "Saída / Editor", "Comparação"]
     assert window.profile_combo.count() == 3

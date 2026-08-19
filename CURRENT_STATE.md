@@ -1,15 +1,15 @@
 # LobiStitch — Estado atual
 
-Atualizado em 2026-08-19 para a preparação do **MVP 0.7 — Validação Real / Beta Público**.
+Atualizado em 2026-08-19 para a correção portátil do **MVP 0.7 — Validação Real / Beta Público**.
 
 ## Identidade e distribuição pública
 
 - **Produto público:** LobiStitch.
-- **Versão:** 0.7.0 Beta 1 (`v0.7.0-beta.1`).
+- **Versão:** 0.7.0 Beta 2 (`v0.7.0-beta.2`).
 - **Status:** Beta público publicado.
 - **GitHub:** https://github.com/Malvessss/LobiStitch
-- **Release:** https://github.com/Malvessss/LobiStitch/releases/tag/v0.7.0-beta.1
-- O pacote, os imports, os projetos `.smartstitch`, o `format_version`, o `QSettings("SmartStitch", "SmartStitch")` e `%LOCALAPPDATA%\SmartStitch` permanecem deliberadamente compatíveis. Não houve migração estética de dados.
+- **Release:** https://github.com/Malvessss/LobiStitch/releases/tag/v0.7.0-beta.2
+- Os imports, os projetos `.smartstitch`, o `format_version`, o `QSettings("SmartStitch", "SmartStitch")` e `%LOCALAPPDATA%\SmartStitch` permanecem compatíveis para a instalação normal. No launcher portátil, as preferências passam a usar somente `data/settings.ini` e dados locais do pacote; configurações pessoais antigas não são migradas automaticamente.
 - O repositório público exclui runtime, checkpoints, caches, recovery, logs, outputs, diagnósticos CSV, projetos e conteúdo do usuário.
 - A Release portátil usa caminhos relativos. Por cautela, os checkpoints são baixados das origens oficiais no primeiro uso e validados por SHA-256; não são incorporados ao ZIP.
 - O código próprio é AGPL-3.0-only, autorizado pelo titular. Licenças de terceiros continuam separadas em `THIRD_PARTY_NOTICES.md` e `docs/LICENSE_AUDIT.md`.

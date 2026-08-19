@@ -18,9 +18,9 @@ def _app() -> QApplication:
 
 def test_public_version_and_legacy_project_compatibility() -> None:
     assert PRODUCT_NAME == "LobiStitch"
-    assert VERSION == "0.7.0-beta.1"
-    assert DISPLAY_VERSION == "0.7.0 Beta 1"
-    assert VERSION_LABEL == "LobiStitch 0.7.0 Beta 1"
+    assert VERSION == "0.7.0-beta.2"
+    assert DISPLAY_VERSION == "0.7.0 Beta 2"
+    assert VERSION_LABEL == "LobiStitch 0.7.0 Beta 2"
     assert PROJECT_SUFFIX == ".smartstitch"
     assert FORMAT_VERSION == 1
 
@@ -35,7 +35,7 @@ def test_main_window_exposes_beta_identity_and_about_action() -> None:
     QSettings("SmartStitch", "SmartStitch").clear()
     window = MainWindow()
     try:
-        assert window.windowTitle() == "LobiStitch — Sem projeto — 0.7.0 Beta 1"
+        assert window.windowTitle() == "LobiStitch — Sem projeto — 0.7.0 Beta 2"
         actions = [action.text() for action in window.menuBar().actions()]
         assert "Ajuda" in actions
         help_action = next(action for action in window.menuBar().actions() if action.text() == "Ajuda")

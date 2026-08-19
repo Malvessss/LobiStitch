@@ -1,8 +1,9 @@
+from dataclasses import asdict
 from pathlib import Path
 
 from smart_stitch.settings import (
     AppSettings, ProcessingProfile, SemanticScope, clear_semantic_cache,
-    load_settings, save_settings,
+    create_settings_store, load_settings, save_settings,
 )
 
 
@@ -84,3 +85,22 @@ def test_settings_round_trip_preserves_production_and_watermark_values() -> None
     )
     save_settings(store, expected)
     assert load_settings(store) == expected
+
+
+def test_portable_settings_start_with_clean_public_defaults_and_ignore_legacy_store(tmp_path: Path, monkeypatch) -> None:
+    """Portable mode is file-local, never the registry-backed SmartStitch store."""
+    portable_data = tmp_path / "LobiStitch" / "data"
+    monkeypatch.setenv("LOBISTITCH_PORTABLE", "1")
+    monkeypatch.setenv("LOBISTITCH_PORTABLE_DATA", str(portable_data))
+
+    store = create_settings_store()
+    settings = load_settings(store)
+
+    assert Path(store.fileName()) == portable_data / "settings.ini"
+    assert settings.watermark_enabled is False
+    assert settings.watermark_image_path == ""
+    assert settings.watermark_kind == "text"
+    assert all(
+        not isinstance(value, str) or not Path(value).is_absolute()
+        for value in asdict(AppSettings()).values()
+    )

@@ -8,7 +8,7 @@ from PIL import Image
 from smart_stitch.export import ExportReport, estimate_export_size, export_composition
 from smart_stitch.image_io import load_image_items
 from smart_stitch.models import CutCandidate, CutStatus, ExportSettings, WatermarkPlacement, WatermarkSettings
-from smart_stitch.production import apply_watermark
+from smart_stitch.production import WatermarkImageUnavailableError, apply_watermark
 from smart_stitch.stitcher import CancellationToken, OperationCancelled, build_chapter_plan, compose_images
 
 
@@ -78,6 +78,14 @@ def test_watermark_text_image_positions_custom_repeat_and_selected_outputs(tmp_p
     assert apply_watermark(base, selected, 1).getbbox() is not None
     repeated = WatermarkSettings(enabled=True, text="R", opacity=100, repeat=True, repeat_spacing=5)
     assert apply_watermark(base, repeated, 0).getbbox() is not None
+
+
+def test_missing_image_watermark_fails_with_an_actionable_message_not_errno(tmp_path: Path) -> None:
+    missing = tmp_path / "logo-movida.png"
+    watermark = WatermarkSettings(enabled=True, kind="image", image_path=str(missing))
+
+    with pytest.raises(WatermarkImageUnavailableError, match="imagem da marca d’água não foi encontrada"):
+        apply_watermark(Image.new("RGBA", (32, 24), "white"), watermark, 0)
 
 
 def test_preview_renderer_and_png_export_are_equivalent(tmp_path: Path) -> None:

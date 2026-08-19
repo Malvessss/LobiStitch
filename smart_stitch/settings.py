@@ -6,6 +6,12 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
+from PySide6.QtCore import QSettings
+
+
+_PORTABLE_MODE_ENVIRONMENT = "LOBISTITCH_PORTABLE"
+_PORTABLE_DATA_ENVIRONMENT = "LOBISTITCH_PORTABLE_DATA"
+
 
 class ProcessingProfile(str, Enum):
     ECONOMY = "Econômico"
@@ -140,6 +146,23 @@ class AppSettings:
         os.environ["SMART_STITCH_CTD_DEVICE"] = self.detector_device
         os.environ["SMART_STITCH_BALLOON_DEVICE"] = self.detector_device
         os.environ["SMART_STITCH_BALLOON_SAFETY_MARGIN"] = str(max(0, self.safety_margin))
+
+
+def create_settings_store() -> QSettings:
+    """Return the configuration store for the current application mode.
+
+    The portable launcher opts into an INI next to the application.  It must
+    never read the developer installation's legacy registry-backed
+    ``SmartStitch/SmartStitch`` settings implicitly.  Normal development and
+    installed use keep the existing store for compatibility.
+    """
+    if os.environ.get(_PORTABLE_MODE_ENVIRONMENT) == "1":
+        data_directory = Path(
+            os.environ.get(_PORTABLE_DATA_ENVIRONMENT, Path.cwd() / "data")
+        )
+        data_directory.mkdir(parents=True, exist_ok=True)
+        return QSettings(str(data_directory / "settings.ini"), QSettings.Format.IniFormat)
+    return QSettings("SmartStitch", "SmartStitch")
 
 
 def semantic_cache_directory() -> Path:
