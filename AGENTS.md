@@ -6,6 +6,12 @@ Desenvolver o LobiStitch como uma ferramenta desktop pequena, previsível e conf
 
 A prioridade é reduzir trabalho manual sem transformar o projeto em uma suíte de OCR, edição de quadrinhos ou visão computacional.
 
+## Identidade e compatibilidade
+
+- O produto, pacote Python e novos caminhos locais usam `LobiStitch`, `lobistitch`, `LOBISTITCH_*` e `.lobistitch`.
+- `SMART_STITCH_*`, `%LOCALAPPDATA%\SmartStitch`, QSettings antigos e `.smartstitch` existem somente como entradas legadas compatíveis.
+- Não remova esses fallbacks sem uma migração de formato deliberada; código novo nunca deve voltar a gravar na identidade antiga.
+
 ## 1. Leitura obrigatória
 
 Antes de alterar arquitetura ou implementar uma nova fase:
@@ -110,6 +116,12 @@ Operações de imagem devem viver fora da janela principal e ser testáveis sem 
 
 Operações longas não podem bloquear a thread da UI.
 
+Grupos opcionais extensos do workflow/Configurações devem reutilizar
+`CollapsibleSection`: o conteúdo fechado precisa sair do layout visível e o
+estado aberto/fechado pertence ao `QSettings`, nunca ao formato lógico do projeto.
+
+A arquitetura principal da UI usa um workspace fixo com fontes à esquerda, preview/editor no centro e as páginas contextuais `Preparar`, `Revisar`, `Produção` e `Exportar` à direita. Não volte a empilhar essas etapas num scroll global. Uma troca de página deve reutilizar o mesmo estado do projeto e nunca disparar inferência ou invalidação por navegação.
+
 ## 9. Testes
 
 Antes de considerar uma mudança concluída, execute testes relevantes.
@@ -198,3 +210,10 @@ Prefira a solução:
 - compatível com o escopo atual.
 
 Se duas abordagens funcionarem, escolha a menos complexa até benchmark justificar a outra.
+
+## 15. Build Windows
+
+- A distribuição local deve partir exclusivamente da base oficial atual e usar `python tools/build_windows.py`.
+- O bundle não incorpora checkpoints, cache, logs, recovery, projetos ou dados pessoais. Modelos mutáveis pertencem ao diretório local de dados do usuário, nunca à pasta do executável.
+- Antes de remover dependências do runtime, execute smoke do worker e do executável; dependências transitivas de CTD/segmentação não podem ser removidas apenas por inspeção de tamanho.
+

@@ -3,10 +3,10 @@ from pathlib import Path
 
 from PIL import Image
 
-from smart_stitch.export import export_composition
-from smart_stitch.image_io import load_image_items
-from smart_stitch.models import CutCandidate, CutStatus, ExportSettings
-from smart_stitch.stitcher import compose_images
+from lobistitch.export import export_composition
+from lobistitch.image_io import load_image_items
+from lobistitch.models import CutCandidate, CutStatus, ExportSettings
+from lobistitch.stitcher import compose_images
 
 
 def test_export_creates_new_pngs_without_modifying_sources(tmp_path: Path) -> None:
@@ -19,7 +19,7 @@ def test_export_creates_new_pngs_without_modifying_sources(tmp_path: Path) -> No
     output_dir = tmp_path / "output"
     output_dir.mkdir()
     paths = export_composition(composition, output_dir, ExportSettings("PNG", compression=6))
-    assert [path.name for path in paths] == ["smart_stitch_001.png", "smart_stitch_002.png"]
+    assert [path.name for path in paths] == ["lobistitch_001.png", "lobistitch_002.png"]
     assert all(path.exists() for path in paths)
     assert sha256(source.read_bytes()).hexdigest() == before
 

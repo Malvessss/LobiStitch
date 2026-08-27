@@ -8,9 +8,9 @@ from threading import Event, Timer
 import pytest
 from PIL import Image, ImageDraw
 
-from smart_stitch.image_io import load_image_item, load_image_items
-from smart_stitch.models import CutStatus, ImageItem, SemanticRegion
-from smart_stitch.semantic import (
+from lobistitch.image_io import load_image_item, load_image_items
+from lobistitch.models import CutStatus, ImageItem, SemanticRegion
+from lobistitch.semantic import (
     ComicTextDetectorAdapter,
     DetectorUnavailable,
     FallbackBalloonDetector,
@@ -20,8 +20,8 @@ from smart_stitch.semantic import (
     UnavailableTextDetector,
     YoloBalloonSegmentationAdapter,
 )
-from smart_stitch.protection_map import ProtectionMap
-from smart_stitch.stitcher import CancellationToken, OperationCancelled, build_chapter_plan, plan_chapter_cuts
+from lobistitch.protection_map import ProtectionMap
+from lobistitch.stitcher import CancellationToken, OperationCancelled, build_chapter_plan, plan_chapter_cuts
 
 
 @dataclass
@@ -187,7 +187,9 @@ def test_high_confidence_text_changes_cut_and_is_diagnosed(tmp_path: Path) -> No
 def test_high_confidence_balloon_is_hard_protection(tmp_path: Path) -> None:
     analyzer = SemanticAnalyzer(FakeTextDetector([]), FakeBalloonDetector([(5, 44, 75, 57, 0.8)]))
     cut = _chapter_with(_item(tmp_path), analyzer).cuts[0]
-    assert cut.status is CutStatus.SAFE_SHIFTED
+    # The only free rows are immediately beside the mask. They remain usable
+    # for a human, but must not be promoted automatically to SAFE.
+    assert cut.status is CutStatus.UNCERTAIN
     assert all(not region.crosses(cut.suggested_y) for region in cut.semantic_regions)
 
 
@@ -270,7 +272,13 @@ def test_semantic_false_negative_falls_back_to_visual_layer(tmp_path: Path) -> N
     item = _item(tmp_path)
     with Image.open(item.path) as source:
         image = source.copy()
+    # A uniform dark band is not visual content by itself.  Draw structured
+    # light strokes on it so this remains a real visual-fallback case when
+    # semantic detection has a false negative.
     image.paste("black", (0, 47, image.width, 54))
+    draw = ImageDraw.Draw(image)
+    for x in range(5, image.width, 12):
+        draw.line((x, 47, x + 4, 53), fill="white", width=1)
     image.save(item.path)
     item = load_image_item(item.path)
     analyzer = SemanticAnalyzer(FakeTextDetector([]), FakeBalloonDetector([]))

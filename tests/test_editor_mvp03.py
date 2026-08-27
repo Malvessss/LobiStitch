@@ -6,11 +6,11 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from smart_stitch.export import export_composition
-from smart_stitch.image_io import load_image_items
-from smart_stitch.models import CutCandidate, CutStatus, ExportSettings, ImageItem, SemanticRegion
-from smart_stitch.semantic import SemanticAnalysis, SemanticAnalyzer
-from smart_stitch.stitcher import (
+from lobistitch.export import export_composition
+from lobistitch.image_io import load_image_items
+from lobistitch.models import CutCandidate, CutStatus, ExportSettings, ImageItem, SemanticRegion
+from lobistitch.semantic import SemanticAnalysis, SemanticAnalyzer
+from lobistitch.stitcher import (
     CutEditHistory, CutSafety, MaximumHeightOverrideRequired, analyze_chapter_semantics,
     build_chapter_plan, evaluate_cut_position, semantic_layout_indices,
 )

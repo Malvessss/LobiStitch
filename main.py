@@ -1,4 +1,4 @@
-from smart_stitch.app import run
+from lobistitch.app import run
 
 
 if __name__ == "__main__":

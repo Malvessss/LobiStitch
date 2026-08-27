@@ -2,7 +2,7 @@
 
 ## 1. Visão do produto
 
-O **LobiStitch** (nome público do projeto anteriormente chamado Smart Stitch) é uma ferramenta desktop simples para organizar, unir, dividir e exportar imagens verticais, com foco em mangás, manhwas, webtoons e materiais semelhantes.
+O **LobiStitch** é uma ferramenta desktop simples para organizar, unir, dividir e exportar imagens verticais, com foco em mangás, manhwas, webtoons e materiais semelhantes.
 
 Seu diferencial principal é permitir que o usuário defina uma altura máxima para os arquivos finais e, quando um corte precisar ocorrer dentro de uma imagem, procurar um ponto próximo que evite atravessar balões, textos e outras regiões importantes.
 
@@ -401,22 +401,20 @@ O usuário sempre poderá reposicionar manualmente.
 
 ## 13. Interface
 
-Estrutura inicial recomendada:
+Estrutura principal consolidada no MVP 0.8A Final:
 
 ```text
-┌─────────────────────────────────────────────────────────────┐
-│ Arquivo / Projeto                                           │
-├──────────────┬───────────────────────────┬──────────────────┤
-│ Lista        │ Pré-visualização          │ Configurações    │
-│ de imagens   │                           │                  │
-│              │ cortes visíveis           │ União            │
-│ ↑ ↓          │ zoom / navegação          │ Exportação       │
-│ remover      │                           │ Redimensionar    │
-│              │                           │ Marca d'água     │
-├──────────────┴───────────────────────────┴──────────────────┤
-│ Status                       [Analisar] [Exportar]           │
-└─────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────┐
+│ Toolbar: Projeto | Importar · Analisar · Revisar · Exportar │
+├──────────────┬───────────────────────────┬───────────────────┤
+│ Fontes       │ Preview / Editor          │ Workflow          │
+│ compactas    │ Original · Saída ·        │ Preparar ·        │
+│ e ordenáveis │ Comparação                │ Revisar ·          │
+│              │                           │ Produção · Exportar│
+└──────────────┴───────────────────────────┴───────────────────┘
 ```
+
+O painel direito é contextual: somente uma das quatro etapas aparece por vez. Não existe scroll global atravessando o fluxo; listas e formulários longos possuem rolagem local. **Revisar** reúne lista, contexto, edição rápida e diagnóstico recolhível. Configurações globais/técnicas permanecem numa aba separada e não duplicam o estado do trabalho atual.
 
 Prioridades da UI:
 
@@ -426,6 +424,9 @@ Prioridades da UI:
 - arrastar um corte manualmente;
 - indicação de diagnóstico;
 - não bloquear a interface durante análise ou exportação longa.
+- manter o preview central e acessível durante todo o fluxo;
+- preservar a etapa e a saída selecionada ao navegar entre páginas;
+- trocar de etapa nunca executa detector nem invalida a análise.
 
 ## 14. Arquitetura técnica
 
@@ -434,9 +435,9 @@ O projeto deve permanecer pequeno.
 Estrutura lógica inicial:
 
 ```text
-smart-stitch/
+LobiStitch/
 ├── main.py
-├── smart_stitch/
+├── lobistitch/
 │   ├── app.py
 │   ├── models.py
 │   ├── image_io.py
@@ -460,6 +461,8 @@ smart-stitch/
 ```
 
 Essa árvore é uma direção lógica, não uma obrigação.
+
+A identidade interna corrente usa o pacote `lobistitch`, variáveis `LOBISTITCH_*`, dados em `%LOCALAPPDATA%\LobiStitch` e projetos novos `.lobistitch`. Projetos `.smartstitch` e variáveis `SMART_STITCH_*` permanecem aceitos apenas para compatibilidade com trabalhos anteriores ao MVP 0.8A; `format_version` continua 1.
 
 O Codex não deverá criar dezenas de arquivos ou camadas sem necessidade.
 
@@ -765,3 +768,4 @@ importar → ordenar → unir → dividir → visualizar → exportar
 ```
 
 é correto, previsível e testável.
+

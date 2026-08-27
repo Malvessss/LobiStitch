@@ -71,3 +71,4 @@ Foi prototipada análise semântica por bitmap virtual de janela, uma inferênci
 O schema `semantic-cache-v3-stage` separa texto e balões. A chave continua baseada no hash do conteúdo e no fingerprint da configuração que produz aquela camada. Alterar tamanho/modelo/confiança de balões invalida somente balões e reaproveita o CTD. Zoom, navegação, exportação e nome de arquivo não fazem inferência nem invalidam o conteúdo.
 
 O perfil faz parte indiretamente da chave somente quando muda resolução/dispositivo/modelo. Mudar apenas limite de threads não invalida uma inferência semanticamente equivalente.
+

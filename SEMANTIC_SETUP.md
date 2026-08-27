@@ -1,4 +1,4 @@
-# Detectores semânticos opcionais do LobiStitch
+# Detectores semânticos opcionais — MVP 0.2.2
 
 O LobiStitch executa o `comic-text-detector` (CTD) e o segmentador de balões em um Python 3.11 externo. O ambiente principal PySide6 permanece leve. Os dois adapters usam processos persistentes JSON-lines, carregam cada modelo uma vez por sessão, analisam uma imagem de origem por vez e respeitam o cancelamento do worker.
 
@@ -35,44 +35,46 @@ As demais máscaras ficam como evidência suave. Esse critério reduz a chance d
 Variáveis do CTD:
 
 ```powershell
-$env:SMART_STITCH_CTD_PYTHON = 'C:\caminho\python.exe'
-$env:SMART_STITCH_CTD_REPO = 'C:\caminho\comic-text-detector'
-$env:SMART_STITCH_CTD_MODEL = 'C:\caminho\comictextdetector.pt.onnx'
-$env:SMART_STITCH_CTD_DEVICE = 'cpu'
-$env:SMART_STITCH_CTD_INPUT_SIZE = '1024'
+$env:LOBISTITCH_CTD_PYTHON = 'C:\caminho\python.exe'
+$env:LOBISTITCH_CTD_REPO = 'C:\caminho\comic-text-detector'
+$env:LOBISTITCH_CTD_MODEL = 'C:\caminho\comictextdetector.pt.onnx'
+$env:LOBISTITCH_CTD_DEVICE = 'cpu'
+$env:LOBISTITCH_CTD_INPUT_SIZE = '1024'
 ```
 
 Variáveis do segmentador de balões:
 
 ```powershell
-$env:SMART_STITCH_BALLOON_PYTHON = 'C:\caminho\python.exe'
-$env:SMART_STITCH_BALLOON_MODEL = 'C:\caminho\manga109-balloon-yolo11n-seg.pt'
-$env:SMART_STITCH_BALLOON_DEVICE = 'cpu'
-$env:SMART_STITCH_BALLOON_INPUT_SIZE = '1600'
-$env:SMART_STITCH_BALLOON_CONFIDENCE = '0.25'
-$env:SMART_STITCH_BALLOON_ADAPTIVE = '1'
-$env:SMART_STITCH_BALLOON_FALLBACK_INPUT_SIZE = '1600'
+$env:LOBISTITCH_BALLOON_PYTHON = 'C:\caminho\python.exe'
+$env:LOBISTITCH_BALLOON_MODEL = 'C:\caminho\best.pt'
+$env:LOBISTITCH_BALLOON_DEVICE = 'cpu'
+$env:LOBISTITCH_BALLOON_INPUT_SIZE = '1600'
+$env:LOBISTITCH_BALLOON_CONFIDENCE = '0.25'
+$env:LOBISTITCH_BALLOON_ADAPTIVE = '1'
+$env:LOBISTITCH_BALLOON_FALLBACK_INPUT_SIZE = '1600'
 ```
 
-Quando `SMART_STITCH_BALLOON_PYTHON` não é definido, o adapter reutiliza `SMART_STITCH_CTD_PYTHON`. A configuração é parte do fingerprint do cache.
+Quando `LOBISTITCH_BALLOON_PYTHON` não é definido, o adapter reutiliza `LOBISTITCH_CTD_PYTHON`. A configuração é parte do fingerprint do cache.
 
-`SMART_STITCH_MAX_THREADS` limita threads internas de OpenCV/PyTorch, e `SMART_STITCH_BALLOON_SAFETY_MARGIN` permite substituir a margem automática. A UI persiste esses valores indiretamente pelas configurações de recursos e margem.
+`LOBISTITCH_MAX_THREADS` limita threads internas de OpenCV/PyTorch, e `LOBISTITCH_BALLOON_SAFETY_MARGIN` permite substituir a margem automática. A UI persiste esses valores indiretamente pelas configurações de recursos e margem.
 
-### Runtime portátil
+Durante a transição, as variáveis antigas `SMART_STITCH_*` ainda são lidas como fallback. `LOBISTITCH_*` sempre tem precedência e o aplicativo grava/configura somente a identidade nova.
+
+### Runtime local deste Windows
 
 ```text
-Python externo:      <raiz-do-LobiStitch>\.runtime\python311\python.exe
-CTD:                 <raiz-do-LobiStitch>\.runtime\comic-text-detector
-Checkpoint CTD:      <raiz-do-LobiStitch>\.runtime\models\comictextdetector.pt.onnx
-Checkpoint balões:   <raiz-do-LobiStitch>\.runtime\models\manga109-balloon-yolo11n-seg.pt
+Python externo:      C:\Projetos\LobiStitch\.runtime\python311\python.exe
+CTD:                 C:\Projetos\LobiStitch\.runtime\comic-text-detector
+Checkpoint CTD:      C:\Projetos\LobiStitch\.runtime\models\comictextdetector.pt.onnx
+Checkpoint balões:   C:\Projetos\LobiStitch\.runtime\models\best.pt
 Dispositivo:         cpu
 Entrada CTD:         1024
 Entrada balões:      1600
 ```
 
-Na Release, execute `LobiStitch.cmd`; o launcher usa somente caminhos relativos ao próprio pacote e não altera o ambiente global do Windows. `Configurar detectores.cmd` baixa os checkpoints das fontes oficiais, valida tamanho e SHA-256 e nunca usa um arquivo parcial. As dependências pesadas não foram adicionadas ao `requirements.txt` principal.
+Execute `LobiStitch.cmd` para aplicar todos esses caminhos apenas ao processo do aplicativo. O launcher não altera o ambiente global do Windows. As dependências pesadas não foram adicionadas ao `requirements.txt` principal.
 
-O manifesto com versões, revisões e hashes está em `.runtime/CTD_RUNTIME.txt`; o ambiente completo está em `.runtime/pip-freeze.txt`. O NumPy permanece fixado em 1.26.4: a versão 2.4.6 instalada inicialmente pelo resolvedor removeu `numpy.bool8` e impediu o CTD de carregar. Após o pin, `pip check`, CTD e segmentador passaram juntos. Consulte `docs/LICENSE_AUDIT.md` antes de redistribuir qualquer modelo.
+O manifesto com versões, revisões e hashes está em `.runtime/CTD_RUNTIME.txt`; o ambiente completo está em `.runtime/pip-freeze.txt`. O NumPy permanece fixado em 1.26.4: a versão 2.4.6 instalada inicialmente pelo resolvedor removeu `numpy.bool8` e impediu o CTD de carregar. Após o pin, `pip check`, CTD e segmentador passaram juntos.
 
 ## Validação local
 
@@ -94,7 +96,7 @@ O CTD também foi reexecutado isoladamente depois da instalação do Ultralytics
 
 ## Cache, streaming e fallback
 
-O cache fica em `%LOCALAPPDATA%\SmartStitch\semantic-cache`. Desde o MVP 0.3.2, o schema `semantic-cache-v3-stage` separa texto e balões. Cada chave inclui hash do conteúdo e o fingerprint da camada, modelo, dispositivo, entrada, confiança e margem relevantes. Alterar somente balões reaproveita o CTD; nome de arquivo, zoom, navegação e exportação não invalidam nem executam inferência.
+O cache fica em `%LOCALAPPDATA%\LobiStitch\semantic-cache`. Desde o MVP 0.3.2, o schema `semantic-cache-v3-stage` separa texto e balões. Cada chave inclui hash do conteúdo e o fingerprint da camada, modelo, dispositivo, entrada, confiança e margem relevantes. Alterar somente balões reaproveita o CTD; nome de arquivo, zoom, navegação e exportação não invalidam nem executam inferência.
 
 O capítulo completo não é montado para detecção: cada origem é aberta, analisada e liberada. Máscaras e polígonos são convertidos para coordenadas virtuais do capítulo. Preview e exportação continuam por saída. Se o segmentador dedicado estiver indisponível, o diagnóstico do fallback registra `primary_status=unavailable` e o motivo; se apenas não cobrir um texto, registra `available_uncovered_text`.
 
@@ -103,3 +105,5 @@ O capítulo completo não é montado para detecção: cada origem é aberta, ana
 O modelo selecionado declara Apache-2.0 no card. O runtime [`ultralytics`](https://github.com/ultralytics/ultralytics) é distribuído sob AGPL-3.0 e oferece licença empresarial separada. O CTD é GPL-3.0. O isolamento de processos reduz acoplamento técnico, mas não é uma conclusão jurídica sobre distribuição; empacotamento comercial/conjunto exige revisão própria.
 
 O checkpoint escolhido foi treinado principalmente em mangá. Generalização para webtoons coloridos, caixas narrativas, balões muito estilizados e páginas com baixa resolução ainda precisa de benchmark autorizado. Contato com a borda é diagnosticado e combinado com a camada existente de bordas/emendas, mas nenhuma segmentação consegue reconstruir conteúdo que já não existe na imagem de origem.
+
+

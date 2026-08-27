@@ -3,10 +3,10 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from smart_stitch.export import export_composition
-from smart_stitch.image_io import load_image_items
-from smart_stitch.models import ExportSettings
-from smart_stitch.stitcher import (
+from lobistitch.export import export_composition
+from lobistitch.image_io import load_image_items
+from lobistitch.models import ExportSettings
+from lobistitch.stitcher import (
     CancellationToken,
     OperationCancelled,
     build_chapter_plan,

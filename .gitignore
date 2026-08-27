@@ -41,3 +41,20 @@ dist/
 *.zip
 *.sha256
 
+build/
+dist/
+.runtime/
+
+.pytest_cache/
+.pytest-tmp-*
+.pytest-*
+.build-*
+
+tmp*
+.online-mvp*
+
+tools/_vendor/
+
+__pycache__/
+*.pyc
+docs/evidence/

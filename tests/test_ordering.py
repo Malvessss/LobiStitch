@@ -2,7 +2,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from smart_stitch.image_io import load_image_items, natural_sort_key
+from lobistitch.image_io import load_image_items, natural_sort_key
 
 
 def test_natural_ordering_handles_numeric_names() -> None:

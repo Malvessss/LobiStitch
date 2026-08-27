@@ -5,11 +5,11 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from smart_stitch.image_io import load_image_item, load_image_items
-from smart_stitch.models import ImageItem, SemanticRegion
-from smart_stitch.semantic import SemanticAnalyzer, SemanticCache
-from smart_stitch.settings import AppSettings, ProcessingProfile, ResolutionMode, SemanticScope
-from smart_stitch.stitcher import (
+from lobistitch.image_io import load_image_item, load_image_items
+from lobistitch.models import ImageItem, SemanticRegion
+from lobistitch.semantic import SemanticAnalyzer, SemanticCache
+from lobistitch.settings import AppSettings, ProcessingProfile, ResolutionMode, SemanticScope
+from lobistitch.stitcher import (
     CancellationToken, OperationCancelled, build_chapter_plan, compose_images,
     plan_chapter_cuts, plan_cuts,
 )

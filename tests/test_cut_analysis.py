@@ -1,7 +1,7 @@
 from PIL import Image, ImageDraw
 
-from smart_stitch.cut_analysis import choose_cut, detect_protected_regions
-from smart_stitch.models import CutStatus, ProtectedRegion
+from lobistitch.cut_analysis import choose_cut, detect_protected_regions
+from lobistitch.models import CutStatus, ProtectedRegion
 
 
 def test_cut_moves_away_from_explicit_protected_region() -> None:

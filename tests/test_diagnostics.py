@@ -3,9 +3,9 @@ from pathlib import Path
 
 from PIL import Image
 
-from smart_stitch.export import export_cut_diagnostics
-from smart_stitch.models import CutCandidate, CutStatus, InheritedRisk, SemanticRegion
-from smart_stitch.stitcher import Composition
+from lobistitch.export import export_cut_diagnostics
+from lobistitch.models import CutCandidate, CutStatus, InheritedRisk, SemanticRegion
+from lobistitch.stitcher import Composition
 
 
 def test_cut_diagnostic_record_includes_calibration_fields() -> None:
@@ -35,6 +35,28 @@ def test_cut_diagnostic_record_includes_calibration_fields() -> None:
         "score": 0.0525,
         "risco": 0.01,
         "riscos_herdados": "",
+        "texto_intersectado": False,
+        "distancia_texto_px": None,
+        "distancia_texto_confirmado_px": None,
+        "balao_intersectado": False,
+        "distancia_balao_px": None,
+        "distancia_balao_confirmado_px": None,
+        "detalhe_visual_intersectado": False,
+        "distancia_detalhe_visual_px": None,
+        "borda_origem_intersectada": False,
+        "emenda_origem_intersectada": False,
+        "distancia_borda_emenda_px": None,
+        "baloes_confirmados_intersectados": 0,
+        "mascaras_balao_intersectadas": 0,
+        "detalhe_baloes_detectados": "",
+        "candidatos_janela": 0,
+        "candidatos_vetados_semantica": 0,
+        "candidatos_semantica_livre": 0,
+        "candidatos_visual_limpos": 0,
+        "candidato_visual_limpo_mais_proximo_y": None,
+        "ideal_vetado_semantica": False,
+        "margem_seguranca_semantica_px": 0,
+        "regioes_semanticas_proximas": "",
         "regioes_texto": 0,
         "regioes_balao": 0,
         "mascaras_balao_fortes": 0,
@@ -87,6 +109,28 @@ def test_export_cut_diagnostics_writes_csv_with_manual_decision(tmp_path: Path) 
         "score": "",
         "risco": "0.2",
         "riscos_herdados": "",
+        "texto_intersectado": "False",
+        "distancia_texto_px": "",
+        "distancia_texto_confirmado_px": "",
+        "balao_intersectado": "False",
+        "distancia_balao_px": "",
+        "distancia_balao_confirmado_px": "",
+        "detalhe_visual_intersectado": "False",
+        "distancia_detalhe_visual_px": "",
+        "borda_origem_intersectada": "False",
+        "emenda_origem_intersectada": "False",
+        "distancia_borda_emenda_px": "",
+        "baloes_confirmados_intersectados": "0",
+        "mascaras_balao_intersectadas": "0",
+        "detalhe_baloes_detectados": "",
+        "candidatos_janela": "0",
+        "candidatos_vetados_semantica": "0",
+        "candidatos_semantica_livre": "0",
+        "candidatos_visual_limpos": "0",
+        "candidato_visual_limpo_mais_proximo_y": "",
+        "ideal_vetado_semantica": "False",
+        "margem_seguranca_semantica_px": "0",
+        "regioes_semanticas_proximas": "",
         "regioes_texto": "0",
         "regioes_balao": "0",
         "mascaras_balao_fortes": "0",

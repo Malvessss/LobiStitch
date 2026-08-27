@@ -5,11 +5,11 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from smart_stitch.export import ExportReport, estimate_export_size, export_composition
-from smart_stitch.image_io import load_image_items
-from smart_stitch.models import CutCandidate, CutStatus, ExportSettings, WatermarkPlacement, WatermarkSettings
-from smart_stitch.production import WatermarkImageUnavailableError, apply_watermark
-from smart_stitch.stitcher import CancellationToken, OperationCancelled, build_chapter_plan, compose_images
+from lobistitch.export import ExportReport, estimate_export_size, export_composition
+from lobistitch.image_io import load_image_items
+from lobistitch.models import CutCandidate, CutStatus, ExportSettings, WatermarkPlacement, WatermarkSettings
+from lobistitch.production import apply_watermark, watermark_visible_bounds
+from lobistitch.stitcher import CancellationToken, OperationCancelled, build_chapter_plan, compose_images
 
 
 def _items(tmp_path: Path, *images: tuple[str, tuple[int, int], str]) -> list:
@@ -80,14 +80,6 @@ def test_watermark_text_image_positions_custom_repeat_and_selected_outputs(tmp_p
     assert apply_watermark(base, repeated, 0).getbbox() is not None
 
 
-def test_missing_image_watermark_fails_with_an_actionable_message_not_errno(tmp_path: Path) -> None:
-    missing = tmp_path / "logo-movida.png"
-    watermark = WatermarkSettings(enabled=True, kind="image", image_path=str(missing))
-
-    with pytest.raises(WatermarkImageUnavailableError, match="imagem da marca d’água não foi encontrada"):
-        apply_watermark(Image.new("RGBA", (32, 24), "white"), watermark, 0)
-
-
 def test_preview_renderer_and_png_export_are_equivalent(tmp_path: Path) -> None:
     items = _items(tmp_path, ("source.png", (30, 20), "black"))
     chapter = build_chapter_plan(items)
@@ -114,6 +106,98 @@ def test_transparent_logo_preview_and_export_share_the_same_renderer(tmp_path: P
     report = export_composition(chapter, output, ExportSettings("PNG", watermark=watermark))
     with Image.open(report[0]) as exported:
         assert exported.convert("RGBA").tobytes() == preview.convert("RGBA").tobytes()
+
+
+def _strong_red_bounds(image: Image.Image) -> tuple[int, int, int, int]:
+    rgb = image.convert("RGB")
+    points = [
+        (x, y)
+        for y in range(rgb.height)
+        for x in range(rgb.width)
+        if (pixel := rgb.getpixel((x, y)))[0] > 180 and pixel[1] < 70 and pixel[2] < 70
+    ]
+    assert points
+    return (
+        min(point[0] for point in points), min(point[1] for point in points),
+        max(point[0] for point in points) + 1, max(point[1] for point in points) + 1,
+    )
+
+
+def test_fixed_anchors_use_visible_alpha_for_all_corners_after_trim_scale_and_rotation(tmp_path: Path) -> None:
+    opaque = tmp_path / "opaque-logo.png"
+    Image.new("RGBA", (22, 14), (245, 20, 30, 255)).save(opaque)
+    padded = tmp_path / "padded-logo.png"
+    padded_image = Image.new("RGBA", (46, 34), (0, 0, 0, 0))
+    padded_image.paste(Image.new("RGBA", (22, 14), (245, 20, 30, 255)), (12, 9))
+    padded_image.save(padded)
+    canvas = Image.new("RGBA", (180, 120), (0, 0, 0, 0))
+    cases = (
+        (opaque, False, 0, 100, 0),
+        (padded, True, 0, 150, 9),
+        (opaque, False, 31, 70, 7),
+    )
+    for logo, trim, rotation, scale, margin in cases:
+        for position in ("top_left", "top_right", "bottom_left", "bottom_right"):
+            settings = WatermarkSettings(
+                enabled=True, kind="image", image_path=str(logo), trim_transparent=trim,
+                image_scale_percent=scale, rotation=rotation, opacity=100,
+                position=position, margin=margin,
+            )
+            marked = apply_watermark(canvas, settings, 0)
+            left, top, right, bottom = watermark_visible_bounds(marked)
+            if position.endswith("left"):
+                assert left == margin
+            else:
+                assert canvas.width - right == margin
+            if position.startswith("top"):
+                assert top == margin
+            else:
+                assert canvas.height - bottom == margin
+
+
+def test_top_anchor_ignores_nearly_invisible_alpha_residue(tmp_path: Path) -> None:
+    """Alpha residue in a padded logo must not visibly indent a top anchor."""
+    logo = Image.new("RGBA", (40, 30), (245, 20, 30, 2))
+    logo.paste(Image.new("RGBA", (22, 13), (245, 20, 30, 255)), (8, 7))
+    path = tmp_path / "alpha-residue.png"
+    logo.save(path)
+    canvas = Image.new("RGBA", (120, 90), (0, 0, 0, 0))
+    marked = apply_watermark(
+        canvas,
+        WatermarkSettings(
+            enabled=True, kind="image", image_path=str(path), trim_transparent=False,
+            opacity=100, position="top_left", margin=6,
+        ),
+        0,
+    )
+    assert watermark_visible_bounds(marked)[:2] == (6, 6)
+
+
+@pytest.mark.parametrize("target_format", ["PNG", "JPG", "WEBP"])
+def test_fixed_top_right_preview_and_export_keep_the_same_visible_margin(
+    tmp_path: Path, target_format: str,
+) -> None:
+    items = _items(tmp_path, ("source.png", (120, 80), "white"))
+    chapter = build_chapter_plan(items)
+    logo = tmp_path / "format-logo.png"
+    Image.new("RGBA", (24, 14), (245, 20, 30, 255)).save(logo)
+    watermark = WatermarkSettings(
+        enabled=True, kind="image", image_path=str(logo), opacity=100,
+        position="top_right", margin=8,
+    )
+    preview = apply_watermark(chapter.render_segment(0), watermark, 0)
+    output = tmp_path / f"anchor-{target_format.lower()}"
+    output.mkdir()
+    report = export_composition(
+        chapter, output,
+        ExportSettings(target_format, quality=100, webp_lossless=True, watermark=watermark),
+    )
+    with Image.open(report[0]) as exported:
+        preview_box = _strong_red_bounds(preview)
+        exported_box = _strong_red_bounds(exported)
+    assert preview_box == exported_box
+    assert preview_box[1] == 8
+    assert preview.width - preview_box[2] == 8
 
 
 @pytest.mark.parametrize("target_format", ["PNG", "JPG", "WEBP"])

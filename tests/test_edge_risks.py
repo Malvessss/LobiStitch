@@ -2,10 +2,10 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from smart_stitch.edge_analysis import detect_source_edge_findings
-from smart_stitch.image_io import load_image_items
-from smart_stitch.models import CutStatus
-from smart_stitch.stitcher import build_chapter_plan, plan_chapter_cuts
+from lobistitch.edge_analysis import detect_source_edge_findings
+from lobistitch.image_io import load_image_items
+from lobistitch.models import CutStatus
+from lobistitch.stitcher import build_chapter_plan, plan_chapter_cuts
 
 
 def _partial_balloon(side: str, size: tuple[int, int] = (80, 30)) -> Image.Image:

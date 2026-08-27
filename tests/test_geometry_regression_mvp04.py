@@ -5,12 +5,12 @@ from pathlib import Path
 from PIL import Image
 from PySide6.QtWidgets import QApplication
 
-from smart_stitch.export import export_composition
-from smart_stitch.image_io import load_image_items
-from smart_stitch.models import ExportSettings
-from smart_stitch.stitcher import build_chapter_plan
-from smart_stitch.ui.chapter_view import VirtualChapterView
-from smart_stitch.ui.preview import PreviewWidget
+from lobistitch.export import export_composition
+from lobistitch.image_io import load_image_items
+from lobistitch.models import ExportSettings
+from lobistitch.stitcher import build_chapter_plan
+from lobistitch.ui.chapter_view import VirtualChapterView
+from lobistitch.ui.preview import PreviewWidget
 
 
 def _app() -> QApplication:

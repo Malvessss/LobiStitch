@@ -10,15 +10,16 @@ from PIL import Image
 from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QApplication, QMessageBox
 
-from smart_stitch.image_io import load_image_items
-from smart_stitch.models import CutCandidate, CutStatus, ProtectedRegion, SemanticRegion
-from smart_stitch.review import (
+from lobistitch.image_io import load_image_items
+from lobistitch.models import CutCandidate, CutStatus, ProtectedRegion, SemanticRegion
+from lobistitch.review import (
     ReviewExportPolicy, ReviewFilter, ReviewLevel, adjacent_review_index,
     classify_automatic_cut, evaluate_export_review, matches_filter,
 )
-from smart_stitch.settings import ProcessingProfile
-from smart_stitch.stitcher import CutEditHistory, build_chapter_plan
-from smart_stitch.ui.main_window import MainWindow
+from lobistitch.project import cut_record
+from lobistitch.settings import ProcessingProfile
+from lobistitch.stitcher import CutEditHistory, build_chapter_plan
+from lobistitch.ui.main_window import MainWindow
 
 
 def _app() -> QApplication:
@@ -69,6 +70,34 @@ def test_nearby_detector_evidence_elevates_uncertainty_without_calling_it_high_r
 
     assert cut.status is CutStatus.UNCERTAIN
     assert cut.review_level == ReviewLevel.ELEVATED.value
+
+
+def test_visual_detail_is_persisted_as_contextual_not_rigid_protection() -> None:
+    cut = CutCandidate(
+        100, 100, None, CutStatus.NEEDS_REVIEW_NO_SAFE_LINE, "sem prova", risk=.04,
+        protected_regions=[ProtectedRegion(0, 95, 80, 106, "visual_detail", .55, "heuristic")],
+    )
+
+    classify_automatic_cut(cut)
+
+    assert cut.status is CutStatus.UNCERTAIN
+    assert not any("proteção rígida mais próxima" in reason for reason in cut.review_reasons)
+    assert any("detalhe visual contextual" in reason for reason in cut.review_reasons)
+    persisted = cut_record(cut)
+    assert "proteção rígida mais próxima" not in "; ".join(persisted["review_reasons"])
+
+
+def test_semantic_guard_is_diagnosed_separately_from_visual_detail() -> None:
+    cut = CutCandidate(
+        100, 100, None, CutStatus.NEEDS_REVIEW_NO_SAFE_LINE, "sem prova", risk=.04,
+        protected_regions=[ProtectedRegion(0, 95, 80, 106, "visual_detail", .55, "heuristic")],
+        semantic_regions=[SemanticRegion(0, 104, 80, 120, "balloon", .9, "detector", "001.png")],
+    )
+
+    classify_automatic_cut(cut)
+
+    assert any("guarda semântica" in reason for reason in cut.review_reasons)
+    assert any("detalhe visual contextual" in reason for reason in cut.review_reasons)
 
 
 def test_accept_then_move_preserves_original_diagnostic_and_history(tmp_path: Path) -> None:
@@ -173,7 +202,7 @@ def test_simple_review_does_not_invoke_semantic_analysis(tmp_path: Path) -> None
 
 def test_review_ui_navigates_next_and_previous_attention_cut(tmp_path: Path) -> None:
     _app()
-    QSettings("SmartStitch", "SmartStitch").clear()
+    QSettings("LobiStitch", "LobiStitch").clear()
     window = MainWindow()
     chapter = _chapter(tmp_path)
     chapter.cuts = [
@@ -199,7 +228,7 @@ def test_review_ui_navigates_next_and_previous_attention_cut(tmp_path: Path) -> 
 
 def test_next_pending_approves_current_cut_and_advances(tmp_path: Path) -> None:
     _app()
-    QSettings("SmartStitch", "SmartStitch").clear()
+    QSettings("LobiStitch", "LobiStitch").clear()
     window = MainWindow()
     chapter = _chapter(tmp_path)
     chapter.cuts = [
@@ -230,7 +259,7 @@ def test_next_pending_approves_current_cut_and_advances(tmp_path: Path) -> None:
 
 def test_approve_and_next_keeps_high_risk_confirmation_explicit(tmp_path: Path) -> None:
     _app()
-    QSettings("SmartStitch", "SmartStitch").clear()
+    QSettings("LobiStitch", "LobiStitch").clear()
     window = MainWindow()
     chapter = _chapter(tmp_path)
     chapter.cuts = [
@@ -260,7 +289,7 @@ def test_approve_and_next_keeps_high_risk_confirmation_explicit(tmp_path: Path) 
 
 def test_review_ui_smoke_filters_and_accepts_without_moving_cut(tmp_path: Path) -> None:
     _app()
-    QSettings("SmartStitch", "SmartStitch").clear()
+    QSettings("LobiStitch", "LobiStitch").clear()
     window = MainWindow()
     window._semantic_analyzer.close()
     class AnalyzerSpy:
@@ -298,7 +327,7 @@ def test_review_ui_smoke_filters_and_accepts_without_moving_cut(tmp_path: Path) 
 
 def test_manual_cut_explains_why_accept_suggestion_is_disabled(tmp_path: Path) -> None:
     _app()
-    QSettings("SmartStitch", "SmartStitch").clear()
+    QSettings("LobiStitch", "LobiStitch").clear()
     window = MainWindow()
     chapter = _chapter(tmp_path)
     chapter.cuts[0].status = CutStatus.MANUAL
@@ -321,7 +350,7 @@ def test_manual_cut_explains_why_accept_suggestion_is_disabled(tmp_path: Path) -
 
 def test_high_risk_accept_button_is_enabled_and_requires_confirmation(tmp_path: Path) -> None:
     _app()
-    QSettings("SmartStitch", "SmartStitch").clear()
+    QSettings("LobiStitch", "LobiStitch").clear()
     window = MainWindow()
     chapter = _chapter(tmp_path)
     chapter.cuts[0].status = CutStatus.HIGH_RISK
@@ -350,7 +379,7 @@ def test_real_yes_value_accepts_high_risk_even_without_object_identity(tmp_path:
             return other == QMessageBox.StandardButton.Yes
 
     _app()
-    QSettings("SmartStitch", "SmartStitch").clear()
+    QSettings("LobiStitch", "LobiStitch").clear()
     window = MainWindow()
     chapter = _chapter(tmp_path)
     chapter.cuts[0].status = CutStatus.HIGH_RISK
@@ -374,7 +403,7 @@ def test_real_yes_value_accepts_high_risk_even_without_object_identity(tmp_path:
 
 def test_ui_export_flow_allows_fast_low_uncertainty_but_blocks_precise_and_high_risk(tmp_path: Path) -> None:
     _app()
-    QSettings("SmartStitch", "SmartStitch").clear()
+    QSettings("LobiStitch", "LobiStitch").clear()
     output = tmp_path / "output"
     output.mkdir()
     window = MainWindow()
@@ -407,7 +436,7 @@ def test_ui_export_flow_allows_fast_low_uncertainty_but_blocks_precise_and_high_
 
 def test_ui_can_explicitly_export_unresolved_high_risk_after_final_confirmation(tmp_path: Path) -> None:
     _app()
-    QSettings("SmartStitch", "SmartStitch").clear()
+    QSettings("LobiStitch", "LobiStitch").clear()
     output = tmp_path / "output"
     output.mkdir()
     window = MainWindow()
@@ -436,7 +465,7 @@ def test_high_risk_export_yes_starts_export_without_identity_comparison(tmp_path
             return other == QMessageBox.StandardButton.Yes
 
     _app()
-    QSettings("SmartStitch", "SmartStitch").clear()
+    QSettings("LobiStitch", "LobiStitch").clear()
     output = tmp_path / "output"
     output.mkdir()
     window = MainWindow()
@@ -459,7 +488,7 @@ def test_high_risk_export_yes_starts_export_without_identity_comparison(tmp_path
 
 def test_confirmed_export_waits_for_preview_worker_then_starts(tmp_path: Path) -> None:
     app = _app()
-    QSettings("SmartStitch", "SmartStitch").clear()
+    QSettings("LobiStitch", "LobiStitch").clear()
     output = tmp_path / "output"
     output.mkdir()
     window = MainWindow()

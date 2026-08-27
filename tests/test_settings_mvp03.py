@@ -1,9 +1,8 @@
-from dataclasses import asdict
 from pathlib import Path
 
-from smart_stitch.settings import (
+from lobistitch.settings import (
     AppSettings, ProcessingProfile, SemanticScope, clear_semantic_cache,
-    create_settings_store, load_settings, save_settings,
+    load_settings, save_settings,
 )
 
 
@@ -37,8 +36,8 @@ def test_settings_round_trip_preserves_processing_cut_view_and_export_values() -
     store = _Store()
     expected = AppSettings(
         profile=ProcessingProfile.PRECISE, use_cache=False, max_threads=2,
-        semantic_scope=SemanticScope.ALL, prefetch_layouts=3, ctd_input_size=768,
-        balloon_input_size=1280, detector_device="cuda:0", default_height=5000,
+        semantic_scope=SemanticScope.ALL, prefetch_layouts=3, ctd_input_size=1024,
+        balloon_input_size=1280, detector_device="cpu", default_height=5000,
         search_window_percent=20, strict_height=False, safety_margin=12,
         manual_override_policy="Bloquear", default_zoom=125, initial_view="Original",
         show_text=False, export_format="WEBP", export_quality=86, png_compression=4,
@@ -54,10 +53,10 @@ def test_settings_round_trip_preserves_processing_cut_view_and_export_values() -
 
 def test_clear_cache_removes_only_semantic_cache_directory(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
-    cache = tmp_path / "SmartStitch" / "semantic-cache"
+    cache = tmp_path / "LobiStitch" / "semantic-cache"
     cache.mkdir(parents=True)
     (cache / "one.json").write_text("{}", encoding="utf-8")
-    sibling = tmp_path / "SmartStitch" / "keep.txt"
+    sibling = tmp_path / "LobiStitch" / "keep.txt"
     sibling.write_text("keep", encoding="utf-8")
 
     assert clear_semantic_cache() == 1
@@ -87,20 +86,41 @@ def test_settings_round_trip_preserves_production_and_watermark_values() -> None
     assert load_settings(store) == expected
 
 
-def test_portable_settings_start_with_clean_public_defaults_and_ignore_legacy_store(tmp_path: Path, monkeypatch) -> None:
-    """Portable mode is file-local, never the registry-backed SmartStitch store."""
-    portable_data = tmp_path / "LobiStitch" / "data"
-    monkeypatch.setenv("LOBISTITCH_PORTABLE", "1")
-    monkeypatch.setenv("LOBISTITCH_PORTABLE_DATA", str(portable_data))
+def test_invalid_legacy_settings_fall_back_to_safe_cpu_and_bounded_values() -> None:
+    store = _Store()
+    store.values.update({
+        "processing/profile": "Turbo",
+        "processing/threads": "-8",
+        "processing/scope": "Tudo sempre",
+        "processing/resolution_mode": "Livre",
+        "processing/ctd_size": "12",
+        "processing/balloon_size": "99999",
+        "processing/device": "cuda:0",
+        "cut/height": "0",
+        "cut/window": "999",
+        "view/zoom": "4",
+        "export/quality": "120",
+        "export/png": "-2",
+        "production/width": "-99",
+        "view/initial": "Painel perdido",
+        "export/format": "TIFF",
+        "production/resize_quality": "Ultra",
+    })
 
-    store = create_settings_store()
-    settings = load_settings(store)
+    actual = load_settings(store)
 
-    assert Path(store.fileName()) == portable_data / "settings.ini"
-    assert settings.watermark_enabled is False
-    assert settings.watermark_image_path == ""
-    assert settings.watermark_kind == "text"
-    assert all(
-        not isinstance(value, str) or not Path(value).is_absolute()
-        for value in asdict(AppSettings()).values()
-    )
+    assert actual.profile is ProcessingProfile.BALANCED
+    assert actual.max_threads == 1
+    assert actual.semantic_scope is SemanticScope.CUTS
+    assert actual.ctd_input_size == 1024
+    assert actual.balloon_input_size == 2560
+    assert actual.detector_device == "cpu"
+    assert actual.default_height == 64
+    assert actual.search_window_percent == 40
+    assert actual.default_zoom == 25
+    assert actual.export_quality == 100
+    assert actual.png_compression == 0
+    assert actual.default_output_width == 0
+    assert actual.initial_view == "Comparação"
+    assert actual.export_format == "PNG"
+    assert actual.resize_quality == "Alta"

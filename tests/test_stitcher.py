@@ -2,9 +2,9 @@ from pathlib import Path
 
 from PIL import Image
 
-from smart_stitch.image_io import load_image_items
-from smart_stitch.models import CutCandidate, CutStatus
-from smart_stitch.stitcher import compose_images, set_manual_cut
+from lobistitch.image_io import load_image_items
+from lobistitch.models import CutCandidate, CutStatus
+from lobistitch.stitcher import compose_images, set_manual_cut
 
 
 def _save(path: Path, color: str, size: tuple[int, int]) -> Path:

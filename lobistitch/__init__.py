@@ -1,0 +1,1 @@
+"""LobiStitch desktop application."""

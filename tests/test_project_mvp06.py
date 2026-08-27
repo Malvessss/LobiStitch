@@ -6,15 +6,15 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from smart_stitch.image_io import load_image_items
-from smart_stitch.invalidation import InvalidationLevel, InvalidationState
-from smart_stitch.models import CutCandidate, CutStatus, WatermarkPlacement, WatermarkSettings
-from smart_stitch.production import PRODUCTION_PRESETS, assess_resize, watermark_bounds
-from smart_stitch.project import (
+from lobistitch.image_io import load_image_items
+from lobistitch.invalidation import InvalidationLevel, InvalidationState
+from lobistitch.models import CutCandidate, CutStatus, WatermarkPlacement, WatermarkSettings
+from lobistitch.production import PRODUCTION_PRESETS, assess_resize, watermark_bounds
+from lobistitch.project import (
     FORMAT_VERSION, ProjectError, build_payload, cut_from_record, load_project,
     newer_recoveries, placement_from_record, preserve_human_cuts, recovery_path, relink_missing_sources, save_payload,
 )
-from smart_stitch.semantic import SemanticCache
+from lobistitch.semantic import SemanticCache
 
 
 def _items(directory: Path, count: int = 2):
@@ -37,6 +37,7 @@ def _payload(path: Path, items) -> dict:
     placement = WatermarkPlacement(
         0, 7, 9, 20, 10, "Manual", "posição humana", manual=True,
         automatic_x=2, automatic_y=3, automatic_status="Boa", automatic_reason="área livre",
+        visible_left=3, visible_top=2, visible_right=18, visible_bottom=9,
     )
     return build_payload(
         project_path=path, sources=items,
@@ -64,7 +65,43 @@ def test_project_roundtrip_is_versioned_small_atomic_and_preserves_human_decisio
     assert cut.automatic_status is CutStatus.UNCERTAIN
     assert placement.manual and (placement.x, placement.y) == (7, 9)
     assert placement.automatic_x == 2
+    assert (placement.visible_left, placement.visible_top, placement.visible_right, placement.visible_bottom) == (3, 2, 18, 9)
     assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_new_project_defaults_to_lobistitch_and_preserves_format_version(tmp_path: Path) -> None:
+    sources = tmp_path / "fontes"; sources.mkdir()
+    items = _items(sources, 1)
+    requested = tmp_path / "capítulo"
+
+    saved = save_payload(requested, _payload(requested, items))
+    loaded = load_project(saved)
+
+    assert saved.suffix == ".lobistitch"
+    assert loaded.payload["format_version"] == FORMAT_VERSION == 1
+    assert loaded.items[0].name == items[0].name
+
+
+def test_legacy_smartstitch_project_stays_at_original_path(tmp_path: Path) -> None:
+    items = _items(tmp_path, 1)
+    legacy = tmp_path / "legado.smartstitch"
+    saved = save_payload(legacy, _payload(legacy, items))
+
+    assert saved == legacy.resolve()
+    assert load_project(saved).payload["format_version"] == FORMAT_VERSION
+    assert not (tmp_path / "legado.lobistitch").exists()
+
+
+def test_legacy_watermark_side_region_is_retained_in_project_payload(tmp_path: Path) -> None:
+    items = _items(tmp_path, 1)
+    path = tmp_path / "legacy-side.smartstitch"
+    payload = build_payload(
+        project_path=path, sources=items, planning={}, cuts=[], production={},
+        watermark={"enabled": True, "position": "intelligent", "intelligent_region": "left"},
+        placements=[],
+    )
+    save_payload(path, payload)
+    assert load_project(path).payload["watermark"]["intelligent_region"] == "left"
 
 
 def test_failed_atomic_project_replace_preserves_previous_file(tmp_path: Path, monkeypatch) -> None:
@@ -73,7 +110,7 @@ def test_failed_atomic_project_replace_preserves_previous_file(tmp_path: Path, m
     path = tmp_path / "chapter.smartstitch"
     save_payload(path, _payload(path, items))
     previous = path.read_bytes()
-    monkeypatch.setattr("smart_stitch.project.os.replace", lambda *_args: (_ for _ in ()).throw(OSError("locked")))
+    monkeypatch.setattr("lobistitch.project.os.replace", lambda *_args: (_ for _ in ()).throw(OSError("locked")))
     with pytest.raises(OSError, match="locked"):
         save_payload(path, _payload(path, items))
     assert path.read_bytes() == previous
